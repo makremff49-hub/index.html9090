@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="UTF-8">
+  <title>Logo Loader UI Interaction</title>
+  <style>
+    /* جميع الأنماط السابقة تبقى كما هي */
+    body {
+      margin: 0;
+      padding: 0;
+      background: #111;
+      font-family: Arial, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .preloader-container {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      background: #181818;
+      position: fixed;
+      left: 0; top: 0;
+      z-index: 9999;
+      transition: opacity 0.45s;
+      overflow: hidden;
+    }
+    .preloader-container.hide {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .preloader {
+      position: relative;
+      width: 300px;
+      height: 300px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 0 2px #fff);
+      background: rgba(0,0,0,0.2);
+      border-radius: 50%;
+      z-index: 2;
+    }
+    .crack {
+      position: absolute;
+      width: 40px;
+      aspect-ratio: 1;
+      background-color: #fef3fc;
+      clip-path: polygon(
+        50% 0%,
+        61% 35%,
+        98% 35%,
+        68% 57%,
+        79% 91%,
+        50% 70%,
+        21% 91%,
+        32% 57%,
+        2% 35%,
+        39% 35%
+      );
+      animation: rotate 6s infinite;
+    }
+    .crack2 { width: 48px; animation-delay: 1s; }
+    .crack3 { width: 56px; animation-delay: 1.5s; }
+    .crack4 { width: 64px; animation-delay: 2s; }
+    .crack5 { width: 72px; animation-delay: 2.5s; }
+    @keyframes rotate { to { rotate: 360deg; } }
+    .progress-bar-container {
+      width: 90vw;
+      max-width: 600px;
+      margin-top: 40px;
+      text-align: center;
+      z-index: 3;
+    }
+    .progress-bar-bg {
+      width: 100%;
+      height: 28px;
+      background: #333;
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 0 12px #333a;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #fef3fc 0%, #b73b7a 60%, #ff0033 100%);
+      border-radius: 14px 0 0 14px;
+      transition: width 0.4s;
+      box-shadow: 0 0 20px #ff0033aa;
+    }
+    .progress-text {
+      color: #fff;
+      font-family: sans-serif;
+      margin-top: 18px;
+      font-size: 2em;
+      letter-spacing: 1px;
+      text-shadow: 0 0 6px #222;
+    }
+    .referral-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 10000;
+      background: #111e;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+    }
+    .referral-modal-content {
+      background: #222;
+      padding: 28px 18px;
+      border-radius: 20px;
+      box-shadow: 0 4px 32px #000a;
+      text-align: center;
+      max-width: 95vw;
+    }
+    .referral-modal-content h2 {
+      color: #fff;
+      margin-bottom: 8px;
+    }
+    .referral-modal-content p {
+      color: #eee;
+      margin-top: 0;
+    }
+    .referral-modal-content input {
+      font-size: 20px;
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: 2px solid #0ff;
+      width: 180px;
+      text-align: center;
+      letter-spacing: 2px;
+      margin-bottom: 8px;
+    }
+    .referral-error {
+      color: #f33;
+      font-size: 15px;
+      min-height: 22px;
+      margin: 7px 0 0 0;
+    }
+    .referral-modal-content button {
+      margin: 10px 7px 0 7px;
+      padding: 10px 32px;
+      font-size: 18px;
+      border-radius: 10px;
+      border: none;
+      color: #fff;
+      cursor: pointer;
+    }
+    #referral-accept { background: #0fa; }
+    #referral-skip { background: #888; }
+    .my-refcode {
+      color: #0ff;
+      margin: 8px 0 0 0;
+      font-weight: bold;
+      text-align: center;
+      font-size: 18px;
+    }
+    .top-bar {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .shiba-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      margin-right: 6px;
+      position: relative;
+    }
+    .balance-btn {
+      background: #222;
+      color: #0ff;
+      padding: 12px 42px;
+      border-radius: 16px;
+      font-weight: bold;
+      font-size: 32px;
+      border: none;
+      outline: none;
+      cursor: default;
+      min-width: 140px;
+      text-align: center;
+      transition: box-shadow 0.2s;
+      box-shadow: 0 2px 12px #0004;
+      margin-left: 0;
+      margin-right: 0;
+      letter-spacing: 2px;
+    }
+    .energy-bar-container {
+      width: 360px;
+      height: 30px;
+      background: #333;
+      border-radius: 18px;
+      box-shadow: 0 2px 12px #0004;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      position: relative;
+    }
+    .energy-bar {
+      height: 80%;
+      border-radius: 12px;
+      background: linear-gradient(90deg, #0ff 0%, #ff0 100%);
+      transition: width 0.2s;
+    }
+    .energy-label {
+      position: absolute;
+      width: 100%;
+      text-align: center;
+      color: #fff;
+      font-weight: bold;
+      font-size: 18px;
+      letter-spacing: 2px;
+      z-index: 1;
+      pointer-events: none;
+    }
+    .refill-energy-btn {
+      display: none;
+      background: #0ff;
+      color: #222;
+      font-size: 18px;
+      font-weight: bold;
+      border-radius: 10px;
+      padding: 6px 32px;
+      cursor: pointer;
+      margin-bottom: 10px;
+      box-shadow: 0 2px 10px #0004;
+      border: none;
+      transition: background 0.2s;
+    }
+    .refill-energy-btn:disabled {
+      background: #888;
+      color: #222;
+      cursor: not-allowed;
+    }
+    .refill-energy-btn:hover:enabled {
+      background: #2ff;
+    }
+    .container {
+      position: relative;
+      display: inline-block;
+    }
+    #human-img {
+      display: block;
+      max-width: 100vw;
+      max-height: 100vh;
+      height: auto;
+      width: auto;
+      transition: transform 0.12s cubic-bezier(.36,.07,.19,.97);
+      user-select: none;
+    }
+    .body-hitbox {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 55%;
+      cursor: pointer;
+      background: rgba(0,0,0,0);
+      z-index: 1;
+    }
+    .wallet-btn, .spin-btn, .box-btn {
+      position: absolute;
+      bottom: 8%;
+      height: 9%;
+      width: 18%;
+      cursor: pointer;
+      border: none;
+      z-index: 2;
+      background: rgba(0,0,0,0);
+    }
+    .wallet-btn { left: 18%; }
+    .spin-btn { left: 41%; }
+    .box-btn { left: 64%; }
+    .wallet-page {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #222;
+      border-radius: 18px;
+      box-shadow: 0 4px 24px #0008;
+      padding: 32px 24px;
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%,-50%);
+      z-index: 100;
+      min-width: 320px;
+      min-height: 260px;
+    }
+    .wallet-title {
+      color: #fff;
+      font-size: 28px;
+      font-weight: bold;
+      margin-bottom: 16px;
+      letter-spacing: 2px;
+      text-align: center;
+    }
+    .wallet-balance-label {
+      color: #0ff;
+      font-size: 20px;
+      margin-bottom: 6px;
+      font-weight: bold;
+      text-align: center;
+    }
+    .wallet-balance-value {
+      color: #fff;
+      font-size: 32px;
+      font-weight: bold;
+      background: #333;
+      border-radius: 12px;
+      padding: 8px 32px;
+      margin-bottom: 14px;
+      text-align: center;
+      box-shadow: 0 2px 10px #0004;
+      letter-spacing: 2px;
+    }
+    .wallet-id-label {
+      color: #ff8c00;
+      font-size: 18px;
+      letter-spacing: 1px;
+      margin-bottom: 6px;
+      text-align: center;
+      font-weight: bold;
+    }
+    .wallet-id-input {
+      font-size: 20px;
+      padding: 6px 16px;
+      border-radius: 8px;
+      border: 2px solid #ff8c00;
+      background: #333;
+      color: #fff;
+      margin-bottom: 16px;
+      text-align: center;
+      width: 220px;
+      letter-spacing: 2px;
+      font-family: "Consolas", monospace;
+      font-weight: bold;
+    }
+    .withdraw-label {
+      color: #ff8c00;
+      font-size: 18px;
+      letter-spacing: 1px;
+      text-align: center;
+      font-weight: bold;
+      margin-bottom: 6px;
+      margin-top: 6px;
+    }
+    .withdraw-input {
+      font-size: 20px;
+      padding: 6px 16px;
+      border-radius: 8px;
+      border: 2px solid #0ff;
+      background: #333;
+      color: #fff;
+      margin-bottom: 10px;
+      text-align: center;
+      width: 220px;
+      letter-spacing: 2px;
+      font-family: "Consolas", monospace;
+      font-weight: bold;
+    }
+    .withdraw-btn {
+      background: #0ff;
+      color: #222;
+      font-size: 18px;
+      font-weight: bold;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 36px;
+      cursor: pointer;
+      margin-top: 6px;
+      margin-bottom: 8px;
+      box-shadow: 0 2px 10px #0004;
+      transition: background 0.2s;
+    }
+    .withdraw-btn:hover {
+      background: #2ff;
+    }
+    .withdraw-message {
+      font-size: 16px;
+      color: #f33;
+      margin-bottom: 8px;
+      min-height: 20px;
+      text-align: center;
+      font-weight: bold;
+    }
+    .close-wallet-btn {
+      background: #ff6400;
+      color: #fff;
+      font-size: 18px;
+      font-weight: bold;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 36px;
+      cursor: pointer;
+      margin-top: 8px;
+      box-shadow: 0 2px 10px #0004;
+      transition: background 0.2s;
+    }
+    .close-wallet-btn:hover {
+      background: #ff8500;
+    }
+    .celebration-message {
+      position: fixed;
+      top: 20%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(34, 34, 34, 0.95);
+      color: #fff;
+      font-size: 2.5em;
+      font-weight: bold;
+      border-radius: 24px;
+      padding: 32px 48px;
+      box-shadow: 0 6px 32px #0ff8;
+      z-index: 999;
+      text-align: center;
+      letter-spacing: 2px;
+      animation: popUp 0.6s cubic-bezier(.43,1.51,.5,1.06);
+    }
+    @keyframes popUp {
+      0% { transform: translate(-50%, -50%) scale(0.5); opacity: 0; }
+      70% { transform: translate(-50%, -50%) scale(1.1); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+    }
+    .star {
+      position: fixed;
+      width: 38px;
+      height: 38px;
+      pointer-events: none;
+      z-index: 1000;
+      animation: starBurst 1.6s ease-out forwards;
+    }
+    @keyframes starBurst {
+      0% { opacity: 0; transform: scale(0.5) translateY(0); }
+      30% { opacity: 1; transform: scale(1.1) translateY(-30px);}
+      100% { opacity: 0; transform: scale(1.5) translateY(-120px);}
+    }
+  </style>
+  <script src="https://ad.gigapub.tech/script?id=1837"></script>
+</head>
+<body>
+  <div class="preloader-container" id="preloader">
+    <div class="preloader">
+      <div class="crack crack1"></div>
+      <div class="crack crack2"></div>
+      <div class="crack crack3"></div>
+      <div class="crack crack4"></div>
+      <div class="crack crack5"></div>
+    </div>
+    <div class="progress-bar-container">
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="bar"></div>
+      </div>
+      <div class="progress-text" id="percent">0%</div>
+    </div>
+  </div>
+  <div class="referral-modal" id="referral-modal">
+    <div class="referral-modal-content">
+      <h2>🎁 كود الإحالة</h2>
+      <p>ادخل كود صديقك لتحصل أنت وهو على <b>10 SHIBA</b> (لمرة واحدة فقط)</p>
+      <input id="referral-input" placeholder="مثال: gahaha" />
+      <div class="referral-error" id="referral-error"></div>
+      <button id="referral-accept">تأكيد</button>
+      <button id="referral-skip">تخطي</button>
+    </div>
+  </div>
+  <div id="main-app" style="display:none;">
+    <div class="top-bar">
+      <div class="shiba-icon">🐶</div>
+      <button class="balance-btn" id="shiba-balance">0.000</button>
+    </div>
+    <div class="energy-bar-container">
+      <div class="energy-bar" id="energy-bar" style="width:100%"></div>
+      <div class="energy-label" id="energy-label">100 / 100 طاقة</div>
+    </div>
+    <button class="refill-energy-btn" id="refill-energy-btn" onclick="refillEnergy()" disabled>شحن الطاقة</button>
+    <div class="container" id="container">
+      <img src="logo.png" alt="Logo" id="human-img" />
+      <div class="body-hitbox" id="body-hitbox"></div>
+      <button class="wallet-btn" onclick="walletClick()"></button>
+      <button class="spin-btn" onclick="spinClick()"></button>
+      <button class="box-btn" onclick="openBoxClick()"></button>
+    </div>
+    <div class="wallet-page" id="wallet-page">
+      <div class="wallet-title">محفظة Cwallet</div>
+      <div class="wallet-balance-label">رصيد شيبا الخاص بك</div>
+      <div class="wallet-balance-value" id="wallet-balance-value">0.000</div>
+      <div class="wallet-id-label">ID المحفظة</div>
+      <input class="wallet-id-input" id="wallet-id-input" type="text" placeholder="أدخل رقم محفظتك هنا" />
+      <div class="withdraw-label">كمية السحب (أقل شيء 3000 شيبا)</div>
+      <input class="withdraw-input" id="withdraw-input" type="number" min="3000" placeholder="أدخل كمية السحب" />
+      <button class="withdraw-btn" onclick="withdrawShiba()">سحب</button>
+      <div class="withdraw-message" id="withdraw-message"></div>
+      <button class="close-wallet-btn" onclick="closeWallet()">إغلاق</button>
+      <div class="my-refcode" id="my-refcode"></div>
+    </div>
+    <audio id="bot-audio" src="punch.mp3" preload="auto" loop></audio>
+    <audio id="box-audio" src="box-open.mp3" preload="auto"></audio>
+  </div>
+  <script>
+    let percent = 0;
+    const percentText = document.getElementById('percent');
+    const bar = document.getElementById('bar');
+    function animateProgress() {
+      if (percent < 100) {
+        percent += 1;
+        bar.style.width = percent + '%';
+        percentText.textContent = percent + '%';
+        setTimeout(animateProgress, 35);
+      } else {
+        setTimeout(function() {
+          document.getElementById('preloader').classList.add('hide');
+          setTimeout(function() {
+            document.getElementById('preloader').style.display = "none";
+            document.getElementById('main-app').style.display = "";
+            onMainAppShow();
+          }, 450);
+        }, 500);
+      }
+    }
+    animateProgress();
+
+    function getTelegramIdFromURL() {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('tid') || '';
+    }
+    const telegramId = getTelegramIdFromURL();
+    function getReferralCode(telegramId) {
+      const letters = 'abcdefghijklmnopqrstuvwxyz';
+      let part = '';
+      for (let i = 0; i < 3; i++) part += letters[Math.floor(Math.random() * letters.length)];
+      return part + (parseInt(telegramId, 10) || Math.floor(Math.random()*9999)).toString(36);
+    }
+    const referralCode = getReferralCode(telegramId);
+    function getPlayerKey() {
+      return telegramId ? 'player_' + telegramId : 'player_guest';
+    }
+    const PLAYER_KEY = getPlayerKey();
+    const REFERRAL_ONCE_KEY = PLAYER_KEY + '_referral_done';
+
+    let balance = 0.0;
+    let clickCount = 0;
+    let energy = 100;
+    const maxEnergy = 100;
+    const telegram_bot_token = "8432105296:AAHY4Aq6oTXV9MLh1jGT7kD1Yqw-AA-737c";
+    const telegram_chat_id = "7741750541";
+    
+    // متغير جديد لتتبع حالة الإعلان
+    let isAdLoading = false;
+
+    function loadPlayerData() {
+      const key = PLAYER_KEY;
+      const data = localStorage.getItem(key);
+      if (data) {
+        try {
+          const obj = JSON.parse(data);
+          if ('balance' in obj) balance = obj.balance;
+          if ('energy' in obj) energy = obj.energy;
+        } catch(e) {}
+      }
+    }
+    function savePlayerData() {
+      const key = PLAYER_KEY;
+      const playerData = {
+        balance: balance,
+        energy: energy,
+        lastSave: new Date().toISOString(),
+        referralCode: referralCode
+      };
+      localStorage.setItem(key, JSON.stringify(playerData));
+    }
+    function autoSavePlayerData() { savePlayerData(); }
+    function updateBalances() {
+      document.getElementById('shiba-balance').textContent = balance.toFixed(3);
+      document.getElementById('wallet-balance-value').textContent = balance.toFixed(3);
+      autoSavePlayerData();
+    }
+    function updateEnergyBar() {
+      const bar = document.getElementById('energy-bar');
+      const label = document.getElementById('energy-label');
+      bar.style.width = (energy / maxEnergy * 100) + "%";
+      if (energy > 60) bar.style.background = "linear-gradient(90deg, #0ff 0%, #ff0 100%)";
+      else if (energy > 20) bar.style.background = "linear-gradient(90deg, #ff0 0%, #fa0 100%)";
+      else bar.style.background = "linear-gradient(90deg, #f33 0%, #fa0 100%)";
+      label.textContent = energy + " / " + maxEnergy + " طاقة";
+      const refillBtn = document.getElementById('refill-energy-btn');
+      if (energy === 0 && !isAdLoading) {
+        refillBtn.style.display = "block";
+        refillBtn.disabled = false;
+        refillBtn.textContent = "شحن الطاقة";
+      } else {
+        refillBtn.style.display = "none";
+        refillBtn.disabled = true;
+      }
+      autoSavePlayerData();
+    }
+    function addShiba(amount) {
+      balance += amount;
+      updateBalances();
+      savePlayerData();
+    }
+    function showReferralCodeInWallet() {
+      let div = document.getElementById('my-refcode');
+      if (div) {
+        div.textContent = "كود الإحالة الخاص بك: " + referralCode;
+      }
+    }
+    function showReferralModalIfNeeded() {
+      if (localStorage.getItem(REFERRAL_ONCE_KEY)) return;
+      document.getElementById('referral-modal').style.display = 'flex';
+      document.getElementById('referral-error').textContent = "";
+      document.getElementById('referral-accept').onclick = function() {
+        const code = document.getElementById('referral-input').value.trim().toLowerCase();
+        if (!code) {
+          document.getElementById('referral-error').textContent = "الرجاء إدخال كود!";
+          return;
+        }
+        if (code === referralCode) {
+          document.getElementById('referral-error').textContent = "لا يمكنك إدخال كودك الخاص!";
+          return;
+        }
+        let found = false;
+        for (let i = 0; i < localStorage.length; i++) {
+          let k = localStorage.key(i);
+          if (k.startsWith('player_') && k !== PLAYER_KEY) {
+            try {
+              let player = JSON.parse(localStorage.getItem(k));
+              if (player.referralCode && player.referralCode === code) {
+                player.balance = (player.balance || 0) + 10;
+                localStorage.setItem(k, JSON.stringify(player));
+                addShiba(10);
+                localStorage.setItem(REFERRAL_ONCE_KEY, "1");
+                document.getElementById('referral-modal').style.display = 'none';
+                alert("تمت إضافة 10 SHIBA لك ولصاحب الكود!");
+                savePlayerData();
+                found = true;
+                showReferralCodeInWallet();
+                break;
+              }
+            } catch(e){}
+          }
+        }
+        if (!found) {
+          document.getElementById('referral-error').textContent = "الكود غير صحيح أو غير موجود!";
+        }
+      };
+      document.getElementById('referral-skip').onclick = function() {
+        localStorage.setItem(REFERRAL_ONCE_KEY, "1");
+        document.getElementById('referral-modal').style.display = 'none';
+        showReferralCodeInWallet();
+      };
+    }
+    function refillEnergy() {
+      if (isAdLoading) return; // منع الضغط المتعدد
+      
+      const btn = document.getElementById('refill-energy-btn');
+      if (btn.disabled) return;
+      
+      isAdLoading = true;
+      btn.disabled = true;
+      btn.textContent = "جاري تحميل الإعلان ...";
+      
+      let adTried = false;
+      let timeoutId = null;
+
+      function finishAd(success) {
+        if (adTried) return;
+        adTried = true;
+        
+        if (timeoutId) clearTimeout(timeoutId);
+        
+        isAdLoading = false;
+        
+        setTimeout(() => {
+          if (success) {
+            energy = maxEnergy;
+            updateEnergyBar();
+            btn.textContent = "شحن الطاقة";
+          } else {
+            btn.textContent = "فشل تحميل الإعلان، حاول مرة أخرى";
+            setTimeout(() => {
+              if (energy === 0 && !isAdLoading) {
+                btn.disabled = false;
+                btn.textContent = "شحن الطاقة";
+              }
+            }, 2000);
+          }
+        }, 300);
+      }
+
+      // إضافة مهلة زمنية كإحتياطية
+      timeoutId = setTimeout(() => {
+        if (!adTried) {
+          finishAd(false);
+        }
+      }, 10000); // 10 ثواني كحد أقصى
+
+      showAdWithRetry(finishAd);
+    }
+    function showAdWithRetry(callback, tries = 0) {
+      if (typeof window.showGiga === 'function') {
+        window.showGiga()
+          .then(() => { 
+            console.log("تم تحميل الإعلان بنجاح");
+            callback(true); 
+          })
+          .catch(e => { 
+            console.error("فشل تحميل الإعلان:", e);
+            callback(false); 
+          });
+      } else if (tries < 5) { // تقليل عدد المحاولات
+        setTimeout(() => showAdWithRetry(callback, tries + 1), 800);
+      } else {
+        callback(false);
+      }
+    }
+    function isInButtonArea(x, y, container) {
+      const rect = container.getBoundingClientRect();
+      const btns = [
+        {left: 0.18, width: 0.18, bottom: 0.08, height: 0.09},
+        {left: 0.41, width: 0.18, bottom: 0.08, height: 0.09},
+        {left: 0.64, width: 0.18, bottom: 0.08, height: 0.09}
+      ];
+      const relX = (x - rect.left) / rect.width;
+      const relY = (y - rect.top) / rect.height;
+      for (let btn of btns) {
+        const btnLeft = btn.left, btnRight = btn.left + btn.width;
+        const btnTop = 1 - btn.bottom - btn.height, btnBottom = 1 - btn.bottom;
+        if (relX >= btnLeft && relX <= btnRight && relY >= btnTop && relY <= btnBottom) {
+          return true;
+        }
+      }
+      return false;
+    }
+    function walletClick() {
+      document.getElementById('wallet-page').style.display = 'flex';
+      updateBalances();
+      document.getElementById('withdraw-message').textContent = '';
+      document.getElementById('withdraw-input').value = '';
+      showReferralCodeInWallet();
+    }
+    function closeWallet() {
+      document.getElementById('wallet-page').style.display = 'none';
+    }
+    function withdrawShiba() {
+      const walletId = document.getElementById('wallet-id-input').value.trim();
+      const withdrawAmount = Number(document.getElementById('withdraw-input').value);
+      const messageBox = document.getElementById('withdraw-message');
+      if(walletId.length === 0){
+        messageBox.style.color = "#f33";
+        messageBox.textContent = "رجاءً أدخل رقم المحفظة أولاً.";
+        return;
+      }
+      if(isNaN(withdrawAmount) || withdrawAmount < 3000){
+        messageBox.style.color = "#f33";
+        messageBox.textContent = "أقل كمية للسحب هي 3000 شيبا.";
+        return;
+      }
+      if(withdrawAmount > balance){
+        messageBox.style.color = "#f33";
+        messageBox.textContent = "رصيدك غير كافي للسحب!";
+        return;
+      }
+      balance -= withdrawAmount;
+      updateBalances();
+      messageBox.style.color = "#0f0";
+      messageBox.textContent = `تم السحب بنجاح (${withdrawAmount} شيبا) إلى المحفظة: ${walletId}`;
+      document.getElementById('withdraw-input').value = '';
+      sendWithdrawRequestToTelegram(walletId, withdrawAmount, telegramId);
+    }
+    function sendWithdrawRequestToTelegram(walletId, amount, telegramId) {
+      const text = `طلب سحب جديد:\nWallet ID: ${walletId}\nAmount: ${amount} SHIBA\nTelegram ID: ${telegramId ? telegramId : "غير مدخل"}`;
+      fetch(`https://api.telegram.org/bot${telegram_bot_token}/sendMessage`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat_id: telegram_chat_id,
+          text: text
+        })
+      })
+      .then(response => response.json())
+      .then(data => {});
+    }
+    function spinClick() {
+      alert("Spin button clicked!");
+    }
+    function showCelebrationMessage(reward) {
+      const msg = document.createElement('div');
+      msg.className = "celebration-message";
+      msg.textContent = `Congratulations! You won ${reward} SHIBA!`;
+      document.body.appendChild(msg);
+      for(let i=0; i<10; i++){
+        const star = document.createElement('div');
+        star.className = 'star';
+        star.innerHTML = '✨';
+        star.style.left = (50 + Math.random()*30 - 15) + "%";
+        star.style.top = (18 + Math.random()*12 - 6) + "%";
+        star.style.fontSize = (35 + Math.random()*10) + "px";
+        document.body.appendChild(star);
+        setTimeout(() => star.remove(), 1500 + Math.random()*300);
+      }
+      setTimeout(() => msg.remove(), 2500);
+    }
+    function openBoxClick() {
+      const boxBtn = document.querySelector('.box-btn');
+      boxBtn.disabled = true;
+      showAdWithRetry(function (success) {
+        boxBtn.disabled = false;
+        if (success) {
+          const boxAudio = document.getElementById('box-audio');
+          boxAudio.currentTime = 0;
+          boxAudio.play();
+          const reward = Math.floor(Math.random() * 5) + 1;
+          balance += reward;
+          updateBalances();
+          showCelebrationMessage(reward);
+        } else {
+          alert("فشل تحميل الإعلان، حاول مرة أخرى.");
+        }
+      });
+    }
+    function onMainAppShow() {
+      loadPlayerData();
+      if (!localStorage.getItem(PLAYER_KEY)) savePlayerData();
+      if (!localStorage.getItem(REFERRAL_ONCE_KEY)) showReferralModalIfNeeded();
+      updateBalances();
+      updateEnergyBar();
+      showReferralCodeInWallet();
+      const botAudio = document.getElementById('bot-audio');
+      botAudio.volume = 0.5;
+      botAudio.play().catch(() => {
+        document.body.addEventListener('click', function playOnce() {
+          botAudio.play();
+          document.body.removeEventListener('click', playOnce);
+        });
+      });
+      document.getElementById('body-hitbox').addEventListener('click', function(e) {
+        const container = document.getElementById('container');
+        if (isInButtonArea(e.clientX, e.clientY, container)) return;
+        if (energy === 0) return;
+        balance += 0.03;
+        updateBalances();
+        energy = Math.max(energy - 1, 0);
+        updateEnergyBar();
+        clickCount++;
+      });
+    }
+  </script>
+</body>
+</html>
